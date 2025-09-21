@@ -1,11 +1,14 @@
 package com.microservices.employeeapp.service;
 
+import com.microservices.employeeapp.dto.DepartmentDTO;
 import com.microservices.employeeapp.model.Employee;
 import com.microservices.employeeapp.repo.EmployeeRepo;
+import com.microservices.employeeapp.response.EmployeeResponse;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDate;
 import java.util.List;
@@ -16,6 +19,9 @@ public class EmployeeService
 {
     @Autowired
     private EmployeeRepo employeeRepo;
+
+    @Autowired
+    private RestTemplate restTemplate;
 
     public ResponseEntity<List<Employee>> getAllEmployees()
     {
@@ -97,6 +103,18 @@ public class EmployeeService
 
     public ResponseEntity<List<Employee>> getEmployeesByFirstName(String firstName)
     {
-        return new ResponseEntity<List<Employee>>(employeeRepo.findByFirstNameLike(firstName+"%"),HttpStatus.OK);
+        return new ResponseEntity<List<Employee>>(employeeRepo.findByFirstNameLike("%"+firstName+"%"),HttpStatus.OK);
+    }
+
+    public ResponseEntity<EmployeeResponse> getEmployeeWithDepartment(Integer empId)
+    {
+        Employee employee = employeeRepo.findById(empId).orElseThrow(() -> new RuntimeException("Employee Not Found"));
+
+        DepartmentDTO departmentDTO = restTemplate.getForObject("http://localhost:8082/departments/"+ employee.getDepartmentId(),
+                DepartmentDTO.class);
+
+        EmployeeResponse response = new EmployeeResponse(employee, departmentDTO);
+        return ResponseEntity.ok(response);
+
     }
 }
