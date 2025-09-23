@@ -1,6 +1,7 @@
 package com.microservices.employeeapp.service;
 
 import com.microservices.employeeapp.dto.DepartmentDTO;
+import com.microservices.employeeapp.feign.DepartmentFeign;
 import com.microservices.employeeapp.model.Employee;
 import com.microservices.employeeapp.repo.EmployeeRepo;
 import com.microservices.employeeapp.response.EmployeeResponse;
@@ -20,8 +21,11 @@ public class EmployeeService
     @Autowired
     private EmployeeRepo employeeRepo;
 
+//    @Autowired
+//    private RestTemplate restTemplate;
+
     @Autowired
-    private RestTemplate restTemplate;
+    private DepartmentFeign departmentFeign;
 
     public ResponseEntity<List<Employee>> getAllEmployees()
     {
@@ -105,7 +109,7 @@ public class EmployeeService
     {
         return new ResponseEntity<List<Employee>>(employeeRepo.findByFirstNameLike("%"+firstName+"%"),HttpStatus.OK);
     }
-
+    /*
     public ResponseEntity<EmployeeResponse> getEmployeeWithDepartment(Integer empId)
     {
         Employee employee = employeeRepo.findById(empId).orElseThrow(() -> new RuntimeException("Employee Not Found"));
@@ -115,6 +119,16 @@ public class EmployeeService
 
         EmployeeResponse response = new EmployeeResponse(employee, departmentDTO);
         return ResponseEntity.ok(response);
+    }
+    */
 
+    public ResponseEntity<EmployeeResponse> getEmployeeWithDepartment(Integer empId)
+    {
+        Employee employee = employeeRepo.findById(empId).orElseThrow(() -> new RuntimeException("Employee Not Found"));
+
+        DepartmentDTO departmentDTO = departmentFeign.getDepartmentById(employee.getDepartmentId());
+
+        EmployeeResponse response = new EmployeeResponse(employee, departmentDTO);
+        return ResponseEntity.ok(response);
     }
 }

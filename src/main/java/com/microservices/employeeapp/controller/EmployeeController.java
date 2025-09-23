@@ -57,8 +57,9 @@ public class EmployeeController
         return employeeService.updatePartialEmployeeById(empId,updatedEmployeeData);
     }
 
-    @GetMapping("/employees/{id}/details")
-    public ResponseEntity<EmployeeResponse> getEmployeeDetails(@PathVariable int id) {
+    @GetMapping("/{id}/details")
+    public ResponseEntity<EmployeeResponse> getEmployeeDetails(@PathVariable int id)
+    {
         return employeeService.getEmployeeWithDepartment(id);
     }
 
