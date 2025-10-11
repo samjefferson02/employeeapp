@@ -10,6 +10,7 @@ import java.util.HashMap;
 import java.util.Map;
 
 @RestControllerAdvice
+@io.swagger.v3.oas.annotations.Hidden
 public class GlobalExceptionHandler
 {
     @ExceptionHandler

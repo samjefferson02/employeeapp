@@ -28,7 +28,7 @@ public class EmployeeController
         return employeeService.getEmployeeById(empId);
     }
 
-    @GetMapping("search{firstName}")
+    @GetMapping("/search{firstName}")
     public ResponseEntity<List<Employee>> getByFirstName(@RequestParam String firstName) {
         return employeeService.getEmployeesByFirstName(firstName);
     }

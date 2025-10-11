@@ -114,6 +114,7 @@ public class EmployeeService
     {
         Employee employee = employeeRepo.findById(empId).orElseThrow(() -> new RuntimeException("Employee Not Found"));
 
+        //Calling the controller URL
         DepartmentDTO departmentDTO = restTemplate.getForObject("http://localhost:8082/departments/"+ employee.getDepartmentId(),
                 DepartmentDTO.class);
 
