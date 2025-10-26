@@ -1,115 +1,124 @@
 package com.microservices.employeeapp.service;
 
 import com.microservices.employeeapp.dto.DepartmentDTO;
+import com.microservices.employeeapp.exception.EmployeeNotFoundException;
 import com.microservices.employeeapp.feign.DepartmentFeign;
 import com.microservices.employeeapp.model.Employee;
 import com.microservices.employeeapp.repo.EmployeeRepo;
 import com.microservices.employeeapp.response.EmployeeResponse;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.HttpStatus;
-import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Service;
-import org.springframework.web.client.RestTemplate;
 
 import java.time.LocalDate;
 import java.util.List;
-import java.util.Optional;
 
 @Service
 public class EmployeeService
 {
-    @Autowired
-    private EmployeeRepo employeeRepo;
+    private final EmployeeRepo employeeRepo;
+    private final DepartmentFeign departmentFeign;
 
-//    @Autowired
-//    private RestTemplate restTemplate;
-
-    @Autowired
-    private DepartmentFeign departmentFeign;
-
-    public ResponseEntity<List<Employee>> getAllEmployees()
-    {
-        List<Employee> allEmployees = employeeRepo.findAll();
-        return new ResponseEntity<List<Employee>>(allEmployees,HttpStatus.OK);
+    public EmployeeService(EmployeeRepo employeeRepo, DepartmentFeign departmentFeign) {
+        this.employeeRepo = employeeRepo;
+        this.departmentFeign = departmentFeign;
     }
 
-    public ResponseEntity<Employee>  getEmployeeById(int empId)
+    public List<Employee> getAllEmployees()
     {
-        Employee employee = employeeRepo.findById(empId).orElse(new Employee());
-        return new ResponseEntity<Employee>(employee,HttpStatus.OK);
+        return employeeRepo.findAll();
     }
 
-    public ResponseEntity<List<Employee>> addNewEmployees(List<Employee> employees)
+    public Employee getEmployeeById(int empId)
     {
-        List<Employee> newEmployees = employeeRepo.saveAll(employees);
-        return new ResponseEntity<List<Employee>>(newEmployees,HttpStatus.CREATED);
+        return employeeRepo.findById(empId)
+                .orElseThrow(() -> new EmployeeNotFoundException("Employee not found with id: " + empId));
     }
 
-    public ResponseEntity<?> deleteEmployeeById(int empId)
+    public List<Employee> addNewEmployees(List<Employee> employees)
     {
-        if (employeeRepo.existsById(empId))
+        return employeeRepo.saveAll(employees);
+    }
+
+    public void deleteEmployeeById(int empId)
+    {
+        if (!employeeRepo.existsById(empId))
         {
-            employeeRepo.deleteById(empId);
-            return ResponseEntity.ok("Employee deleted successfully.");
+            throw new EmployeeNotFoundException("Employee not found with id: " + empId);
         }
-        else
-        {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).body("Employee not found.");
-        }
+        employeeRepo.deleteById(empId);
     }
 
-    public ResponseEntity<Employee> updateEmployeeById(int empId, Employee updatedEmployeeData)
+    public Employee updateEmployeeById(int empId, Employee updatedEmployeeData)
     {
-        Optional<Employee> existingEmployeeOpt = employeeRepo.findById(empId);
+        Employee existingEmployee = employeeRepo.findById(empId)
+                .orElseThrow(() -> new EmployeeNotFoundException("Employee not found with id: " + empId));
 
-        if (existingEmployeeOpt.isPresent())
-        {
-            Employee existingEmployee = existingEmployeeOpt.get();
+        // Update fields
+        existingEmployee.setFirstName(updatedEmployeeData.getFirstName());
+        existingEmployee.setLastName(updatedEmployeeData.getLastName());
+        existingEmployee.setSalary(updatedEmployeeData.getSalary());
+        existingEmployee.setDepartmentId(updatedEmployeeData.getDepartmentId());
+        existingEmployee.setEmail(updatedEmployeeData.getEmail());
+        existingEmployee.setPhoneNumber(updatedEmployeeData.getPhoneNumber());
+        existingEmployee.setUpdatedAt(LocalDate.now());
 
-            // Update fields
-            existingEmployee.setFirstName(updatedEmployeeData.getFirstName());
-            existingEmployee.setLastName(updatedEmployeeData.getLastName());
-            existingEmployee.setSalary(updatedEmployeeData.getSalary());
-            existingEmployee.setDepartmentId(updatedEmployeeData.getDepartmentId());
-            existingEmployee.setEmail(updatedEmployeeData.getEmail());
-            existingEmployee.setPhoneNumber(updatedEmployeeData.getPhoneNumber());
-            existingEmployee.setUpdatedAt(LocalDate.now()); // update timestamp
-
-            Employee updatedEmployee = employeeRepo.save(existingEmployee);
-            return new ResponseEntity<>(updatedEmployee, HttpStatus.OK);
-        }
-        else
-        {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+        return employeeRepo.save(existingEmployee);
     }
 
-    public ResponseEntity<Employee> updatePartialEmployeeById(int empId, Employee updatePartialEmployee)
+    public Employee partialUpdateEmployee(int empId, Employee updatePartialEmployee)
     {
-        Optional<Employee> existingPartialEmployeeOpt = employeeRepo.findById(empId);
+        Employee existingEmployee = employeeRepo.findById(empId)
+                .orElseThrow(() -> new EmployeeNotFoundException("Employee not found with id: " + empId));
 
-        if(existingPartialEmployeeOpt.isPresent())
+        if (updatePartialEmployee.getFirstName() != null)
         {
-            Employee existingPartialEmployee = existingPartialEmployeeOpt.get();
-            existingPartialEmployee.setFirstName(updatePartialEmployee.getFirstName());
-            existingPartialEmployee.setLastName(updatePartialEmployee.getLastName());
-            existingPartialEmployee.setDepartmentId(updatePartialEmployee.getDepartmentId());
-            existingPartialEmployee.setUpdatedAt(LocalDate.now()); // update timestamp
+            existingEmployee.setFirstName(updatePartialEmployee.getFirstName());
+        }
+        if (updatePartialEmployee.getLastName() != null)
+        {
+            existingEmployee.setLastName(updatePartialEmployee.getLastName());
+        }
+        if (updatePartialEmployee.getEmail() != null)
+        {
+            existingEmployee.setEmail(updatePartialEmployee.getEmail());
+        }
+        if (updatePartialEmployee.getPhoneNumber() != null)
+        {
+            existingEmployee.setPhoneNumber(updatePartialEmployee.getPhoneNumber());
+        }
+        if (updatePartialEmployee.getSalary() > 0)
+        {
+            existingEmployee.setSalary(updatePartialEmployee.getSalary());
+        }
+        if (updatePartialEmployee.getHireDate() != null)
+        {
+            existingEmployee.setHireDate(updatePartialEmployee.getHireDate());
+        }
+        // For departmentId, we'll update it if it's present in the update request
+        // We can check this by comparing with the default value in the new object
+        if (updatePartialEmployee.getDepartmentId() != 0)
+        {
+            existingEmployee.setDepartmentId(updatePartialEmployee.getDepartmentId());
+        }
+        existingEmployee.setUpdatedAt(LocalDate.now());
 
-            Employee updatedEmployee = employeeRepo.save(existingPartialEmployee);
-            return new ResponseEntity<>(updatedEmployee, HttpStatus.OK);
-        }
-        else
-        {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
-        }
+        return employeeRepo.save(existingEmployee);
     }
 
-    public ResponseEntity<List<Employee>> getEmployeesByFirstName(String firstName)
+    public List<Employee> getEmployeesByFirstName(String firstName)
     {
-        return new ResponseEntity<List<Employee>>(employeeRepo.findByFirstNameLike("%"+firstName+"%"),HttpStatus.OK);
+        return employeeRepo.findByFirstNameLike("%" + firstName + "%");
     }
-    /*
+
+    public EmployeeResponse getEmployeeWithDepartment(Integer empId)
+    {
+        Employee employee = employeeRepo.findById(empId)
+                .orElseThrow(() -> new EmployeeNotFoundException("Employee not found with id: " + empId));
+
+        DepartmentDTO departmentDTO = departmentFeign.getDepartmentById(employee.getDepartmentId());
+        return new EmployeeResponse(employee, departmentDTO);
+    }
+
+     /*RestTemplate code
     public ResponseEntity<EmployeeResponse> getEmployeeWithDepartment(Integer empId)
     {
         Employee employee = employeeRepo.findById(empId).orElseThrow(() -> new RuntimeException("Employee Not Found"));
@@ -122,14 +131,4 @@ public class EmployeeService
         return ResponseEntity.ok(response);
     }
     */
-
-    public ResponseEntity<EmployeeResponse> getEmployeeWithDepartment(Integer empId)
-    {
-        Employee employee = employeeRepo.findById(empId).orElseThrow(() -> new RuntimeException("Employee Not Found"));
-
-        DepartmentDTO departmentDTO = departmentFeign.getDepartmentById(employee.getDepartmentId());
-
-        EmployeeResponse response = new EmployeeResponse(employee, departmentDTO);
-        return ResponseEntity.ok(response);
-    }
 }

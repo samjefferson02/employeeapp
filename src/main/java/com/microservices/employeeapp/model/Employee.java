@@ -18,7 +18,7 @@ import java.time.LocalDate;
 public class Employee
 {
     @Id
-    @GeneratedValue(strategy = GenerationType.AUTO)
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
     private int employeeId;          // int for the unique employee identifier
     private String firstName;        // String for the employee's first name
     private String lastName;         // String for the employee's last name

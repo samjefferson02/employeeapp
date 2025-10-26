@@ -4,6 +4,7 @@ import com.microservices.employeeapp.model.Employee;
 import com.microservices.employeeapp.response.EmployeeResponse;
 import com.microservices.employeeapp.service.EmployeeService;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -13,54 +14,64 @@ import java.util.List;
 @RequestMapping("/employees")
 public class EmployeeController
 {
+    private final EmployeeService employeeService;
+
     @Autowired
-    private EmployeeService employeeService;
+    public EmployeeController(EmployeeService employeeService) {
+        this.employeeService = employeeService;
+    }
 
     @GetMapping
-    public ResponseEntity<List<Employee>> getEmployees()
-    {
-       return employeeService.getAllEmployees();
+    public ResponseEntity<List<Employee>> getEmployees() {
+        List<Employee> employees = employeeService.getAllEmployees();
+        return ResponseEntity.ok(employees);
     }
 
     @GetMapping("/{empId}")
-    public ResponseEntity<Employee> getEmployee(@PathVariable int empId)
-    {
-        return employeeService.getEmployeeById(empId);
+    public ResponseEntity<Employee> getEmployee(@PathVariable("empId") int empId) {
+        Employee employee = employeeService.getEmployeeById(empId);
+        return ResponseEntity.ok(employee);
     }
 
-    @GetMapping("/search{firstName}")
-    public ResponseEntity<List<Employee>> getByFirstName(@RequestParam String firstName) {
-        return employeeService.getEmployeesByFirstName(firstName);
+    @GetMapping("/search")
+    public ResponseEntity<List<Employee>> getEmployeeByFirstName(@RequestParam("firstName") String firstName) {
+        List<Employee> employees = employeeService.getEmployeesByFirstName(firstName);
+        return ResponseEntity.ok(employees);
     }
 
-    @PostMapping("/addEmployee")
-    public ResponseEntity<List<Employee>> createEmployee(@RequestBody List<Employee> employees)
+    @PostMapping
+    public ResponseEntity<List<Employee>> addEmployee(@RequestBody List<Employee> employees)
     {
-        return employeeService.addNewEmployees(employees);
+        List<Employee> created = employeeService.addNewEmployees(employees);
+        return ResponseEntity.status(HttpStatus.CREATED).body(created);
     }
 
-    @DeleteMapping("/deleteEmployee/{empId}")
-    public ResponseEntity<?> deleteEmployee(@PathVariable int empId)
+    @DeleteMapping("/{empId}")
+    public ResponseEntity<Void> deleteEmployee(@PathVariable int empId)
     {
-        return employeeService.deleteEmployeeById(empId);
+        employeeService.deleteEmployeeById(empId);
+        return ResponseEntity.noContent().build();
     }
 
-    @PutMapping("/updateEmployee/{empId}")
-    public ResponseEntity<Employee> updateEmployee(@PathVariable int empId,@RequestBody Employee updatedEmployeeData)
+    @PutMapping("/{empId}")
+    public ResponseEntity<Employee> updateEmployee(@PathVariable("empId") int empId,@RequestBody Employee updatedEmployeeData)
     {
-        return employeeService.updateEmployeeById(empId,updatedEmployeeData);
+        Employee updated = employeeService.updateEmployeeById(empId,updatedEmployeeData);
+        return ResponseEntity.ok(updated);
     }
 
-    @PatchMapping("/updateEmployeeData/{empId}")
-    public ResponseEntity<Employee> updatePartialEmployee(@PathVariable int empId,@RequestBody Employee updatedEmployeeData)
+    @PatchMapping("/{empId}")
+    public ResponseEntity<Employee> partialUpdateEmployee(@PathVariable("empId") int empId,@RequestBody Employee updatedEmployeeData)
     {
-        return employeeService.updatePartialEmployeeById(empId,updatedEmployeeData);
+        Employee updated = employeeService.partialUpdateEmployee(empId,updatedEmployeeData);
+        return ResponseEntity.ok(updated);
     }
 
-    @GetMapping("/{id}/details")
-    public ResponseEntity<EmployeeResponse> getEmployeeDetails(@PathVariable int id)
+    @GetMapping("/{empId}/details")
+    public ResponseEntity<EmployeeResponse> getEmployeeDetails(@PathVariable("empId") int empId)
     {
-        return employeeService.getEmployeeWithDepartment(id);
+        EmployeeResponse response = employeeService.getEmployeeWithDepartment(empId);
+        return ResponseEntity.ok(response);
     }
 
 }
